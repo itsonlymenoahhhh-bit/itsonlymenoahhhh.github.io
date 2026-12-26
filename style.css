@@ -1,0 +1,331 @@
+﻿* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-lightness: 0%; /* 스크롤에 따라 0% -> 14% 로 서서히 밝아짐 */
+}
+
+body {
+    background-color: hsl(210, 15%, var(--bg-lightness));
+    color: #ffffff;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+    transition: background-color 0.1s linear;
+}
+
+/* 맨 위 인트로 */
+.intro {
+    height: 65vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+}
+
+    .intro .tag {
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        color: #00ffcc;
+        border: 1px solid rgba(0, 255, 204, 0.3);
+        padding: 6px 14px;
+        border-radius: 999px;
+    }
+
+    .intro h1 {
+        font-size: 2.8rem;
+        font-weight: 800;
+    }
+
+    .intro p {
+        color: #888888;
+        font-size: 1.05rem;
+    }
+
+/* 스크롤 트랙 */
+.scroll-stage {
+    height: 380vh;
+    position: relative;
+}
+
+/* 좌우 비대칭 역동적 스테이지 */
+.sticky-view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6% 0 0; /* 왼쪽은 화면 끝에 밀착 */
+    gap: 40px;
+}
+
+/* 왼쪽 지도 영역 (그라데이션 페이드 아웃) */
+.left-visual {
+    position: relative;
+    width: 56%;
+    height: 82vh;
+    display: flex;
+    align-items: center;
+}
+
+.map-wrapper {
+    position: relative;
+    width: 100%;
+    /* 오른쪽, 위, 아래 경계가 배경으로 부드럽게 녹아드는 그라데이션 마스크 */
+    -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,1) 60%, rgba(0,0,0,0) 100%), linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 12%, rgba(0,0,0,1) 88%, rgba(0,0,0,0) 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: radial-gradient(ellipse 75% 75% at 42% 50%, #000 55%, transparent 100%);
+}
+
+.map-img {
+    width: 100%;
+    display: block;
+    filter: brightness(0.9) contrast(1.08);
+}
+
+.route-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* 최단거리 실선 */
+#routeLine {
+    stroke: #00ffcc;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 8px #00ffcc);
+}
+
+/* 거리 계산 스캔 점선 */
+#scanLine {
+    stroke: #ffffff;
+    stroke-width: 2;
+    stroke-dasharray: 8 8;
+    opacity: 0.4;
+}
+
+/* 핑 스타일 */
+.pin {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity 0.25s ease;
+}
+
+    .pin.active {
+        opacity: 1;
+    }
+
+    .pin .dot {
+        fill: #ff3b30;
+        stroke: #ffffff;
+        stroke-width: 2.5;
+    }
+
+    .pin .pulse {
+        fill: rgba(255, 59, 48, 0.35);
+        animation: pulseAnim 1.5s infinite;
+    }
+
+    .pin text {
+        fill: #ffffff;
+        font-size: 16px;
+        font-weight: 700;
+        text-anchor: middle;
+        paint-order: stroke;
+        stroke: #000000;
+        stroke-width: 4px;
+    }
+
+@keyframes pulseAnim {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.9;
+    }
+
+    100% {
+        transform: scale(1.8);
+        opacity: 0;
+    }
+}
+
+/* 실시간 계산 상태 배지 */
+.calc-badge {
+    position: absolute;
+    bottom: 12%;
+    left: 8%;
+    background: rgba(10, 15, 20, 0.85);
+    backdrop-filter: blur(6px);
+    border: 1px solid #00ffcc;
+    color: #00ffcc;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+/* 오른쪽 역동적 텍스트 & 아이콘 카드 영역 */
+.right-content {
+    width: 42%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 32px;
+}
+
+/* 롤링 텍스트 창 */
+.text-ticker {
+    position: relative;
+    width: 100%;
+    height: 85px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+}
+
+.ticker-word {
+    position: absolute;
+    left: 0;
+    font-size: 3.4rem;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    background: linear-gradient(90deg, #ffffff, #00ffcc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+    transform: translateY(35px);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+}
+
+    .ticker-word.in {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .ticker-word.out {
+        opacity: 0;
+        transform: translateY(-50px);
+    }
+
+/* 아이콘 부가 설명 카드 리스트 */
+.feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.feature-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 22px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    /* 초기 상태: 오른쪽 아래로 살짝 비스듬히 숨어있음 */
+    opacity: 0;
+    transform: translateX(40px) scale(0.96);
+    transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+    .feature-card.show {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+
+/* 역동적인 비대칭 들여쓰기 효과 */
+#card2.show {
+    transform: translateX(16px) scale(1);
+}
+
+.feature-icon {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.feature-text h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 4px;
+}
+
+.feature-text p {
+    font-size: 0.92rem;
+    color: #b8c2cc;
+    line-height: 1.45;
+}
+
+/* 마지막 깔끔한 마무리 영역 (애니메이션 없음) */
+.outro {
+    min-height: 65vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 24px;
+    /* 가장 밝아진 톤에서 은은하게 마무리 */
+    background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.04));
+}
+
+.outro-box {
+    max-width: 760px;
+    width: 100%;
+    padding: 48px 40px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    text-align: center;
+}
+
+.outro-label {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #00ffcc;
+    margin-bottom: 14px;
+}
+
+.outro-box h2 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin-bottom: 18px;
+    color: #ffffff;
+}
+
+.outro-box p {
+    font-size: 1.25rem;
+    line-height: 1.75;
+    color: #d0d7de;
+    word-break: keep-all;
+}
+
+/* 모바일/좁은 화면 대응 */
+@media (max-width: 900px) {
+    .sticky-view {
+        flex-direction: column;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .left-visual, .right-content {
+        width: 100%;
+        height: auto;
+    }
+
+    .ticker-word {
+        font-size: 2.4rem;
+    }
+}
